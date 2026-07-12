@@ -1,0 +1,55 @@
+/*
+ * Design tokens. Single source of truth for color, radius and typography.
+ * Tailwind maps these in tailwind.config.js, so components use semantic
+ * utilities (bg-surface, text-muted, ...) and theming stays in this file.
+ *
+ * Extension popups follow the OS theme, so light and dark are both defined
+ * and switch automatically via prefers-color-scheme.
+ */
+
+:root {
+    --color-bg: #fafafa;
+    --color-surface: #ffffff;
+    --color-surface-2: #f4f4f5;
+    --color-border: #e4e4e7;
+    --color-text: #18181b;
+    --color-muted: #71717a;
+
+    --color-accent: #6366f1;
+    --color-accent-hover: #4f46e5;
+    --color-accent-fg: #ffffff;
+
+    --color-danger: #dc2626;
+    --color-danger-fg: #ffffff;
+    --color-success: #16a34a;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-bg: #18181b;
+        --color-surface: #27272a;
+        --color-surface-2: #3f3f46;
+        --color-border: #3f3f46;
+        --color-text: #fafafa;
+        --color-muted: #a1a1aa;
+
+        --color-accent: #818cf8;
+        --color-accent-hover: #a5b4fc;
+        --color-accent-fg: #1e1b4b;
+
+        --color-danger: #f87171;
+        --color-danger-fg: #450a0a;
+        --color-success: #4ade80;
+
+        --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4);
+    }
+}

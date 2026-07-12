@@ -1,10 +1,8 @@
 {
-    "manifest_version": 3,
-    "action": {
-        "default_popup": "index.html",
-        "default_title": "Preact Tailwind Starter"
+    "minimum_chrome_version": "109",
+    "background": {
+        "service_worker": "background.js"
     },
-    "minimum_edge_version": "60.0",
     "content_security_policy": {
         "extension_pages": "script-src 'self'; object-src 'self'"
     }

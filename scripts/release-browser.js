@@ -1,71 +1,52 @@
 #!/usr/bin/env node
 
-const fs = require('fs');
-const path = require('path');
-const { execSync } = require('child_process');
-const {
+// Packages the built extension for one browser (or all of them with --all).
+// Cross-platform: uses Node's fs for copying and adm-zip for archiving,
+// so it works the same on Linux, macOS and Windows.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import AdmZip from 'adm-zip';
+import {
+    ROOT_DIR,
+    SUPPORTED_BROWSERS,
     validateBrowser,
     ensureDistDirectory,
     ensureDirectoryExists,
-    createManifest,
-    createPlaceholderIcons
-} = require('./shared-utils');
+    createManifest
+} from './shared-utils.js';
 
-// Get and validate browser argument
-const browser = validateBrowser(process.argv[2]);
+const arg = process.argv[2];
+const browsers = arg === '--all' ? SUPPORTED_BROWSERS : [validateBrowser(arg)];
 
-console.log(`Creating release package for ${browser}...`);
+const distDir = ensureDistDirectory();
+const releaseDir = path.join(ROOT_DIR, 'release');
+ensureDirectoryExists(releaseDir);
 
-try {
-    // Check if dist directory exists, if not build the project
-    const distDir = ensureDistDirectory(true);
+for (const browser of browsers) {
+    console.log(`\nCreating release package for ${browser}...`);
 
-    // Create release directory if it doesn't exist
-    const releaseDir = path.join(__dirname, '..', 'release');
-    ensureDirectoryExists(releaseDir);
+    const stagingDir = path.join(releaseDir, browser);
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    fs.cpSync(distDir, stagingDir, { recursive: true });
+    createManifest(browser, stagingDir);
 
-    // Create browser-specific release directory
-    const browserReleaseDir = path.join(releaseDir, browser);
-    ensureDirectoryExists(browserReleaseDir);
-
-    // Copy dist contents to browser release directory
-    console.log(`Copying files to ${browser} release directory...`);
-    execSync(`xcopy /E /I /Y "${distDir}" "${browserReleaseDir}"`, { stdio: 'inherit' });
-
-    // Create manifest.json for the browser
-    createManifest(browser, browserReleaseDir);
-
-    // Create placeholder icons if they don't exist
-    const iconsDir = path.join(browserReleaseDir, 'icons');
-    createPlaceholderIcons(iconsDir);
-
-    // Create zip package
-    const packageName = `preact-tailwind-starterkit.${browser}.zip`;
+    const packageName = `cdc-browser-plugin-starterkit.${browser}.zip`;
     const packagePath = path.join(releaseDir, packageName);
+    fs.rmSync(packagePath, { force: true });
 
-    console.log(`Creating package: ${packageName}`);
+    const zip = new AdmZip();
+    zip.addLocalFolder(stagingDir);
+    zip.writeZip(packagePath);
 
-    // Change to browser release directory and create zip
-    process.chdir(browserReleaseDir);
-
-    // Remove existing package if it exists
-    const fullPackagePath = path.join(releaseDir, packageName);
-    if (fs.existsSync(fullPackagePath)) {
-        fs.unlinkSync(fullPackagePath);
+    if (browser === 'safari') {
+        // Safari distribution goes through Xcode, which needs the unpacked
+        // folder as input for safari-web-extension-converter.
+        console.log(`Kept unpacked folder for Xcode: release/safari/`);
+        console.log('Next: xcrun safari-web-extension-converter release/safari (macOS only)');
+    } else {
+        fs.rmSync(stagingDir, { recursive: true, force: true });
     }
 
-    // Create zip using PowerShell (Windows) - compress contents, not the folder itself
-    execSync(`powershell -Command "Compress-Archive -Path '*' -DestinationPath '${fullPackagePath}' -Force"`, { stdio: 'inherit' });
-
-    // Change back to original directory
-    process.chdir(path.join(__dirname, '..'));
-
-    // Clean up browser release directory
-    execSync(`rd /s /q "${browserReleaseDir}"`, { stdio: 'inherit' });
-
-    console.log(`${browser} release package created successfully: ${packageName}`);
-
-} catch (error) {
-    console.error(`Error creating release package for ${browser}:`, error);
-    process.exit(1);
+    console.log(`${browser} release package created: release/${packageName}`);
 }

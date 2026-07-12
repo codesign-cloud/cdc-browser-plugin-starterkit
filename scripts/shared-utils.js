@@ -1,107 +1,59 @@
 #!/usr/bin/env node
 
-const fs = require('fs');
-const path = require('path');
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mergeConfigs, validateManifest } from './merge-config.js';
+
+export const ROOT_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+export const SUPPORTED_BROWSERS = ['chrome', 'edge', 'firefox', 'safari', 'tor'];
 
 /**
- * Supported browsers list
+ * Validates a browser argument from the command line.
+ * Exits the process with a helpful message on invalid input.
  */
-const SUPPORTED_BROWSERS = ['firefox', 'chrome', 'edge', 'tor'];
-
-/**
- * Validates browser argument from command line
- * @param {string} browser - Browser name from process.argv
- * @returns {string} - Validated browser name
- * @throws {Error} - Exits process if validation fails
- */
-function validateBrowser(browser) {
+export function validateBrowser(browser) {
     if (!browser) {
-        console.error('Please specify a browser: firefox, chrome, or edge');
+        console.error(`Please specify a browser: ${SUPPORTED_BROWSERS.join(', ')}`);
         process.exit(1);
     }
-
     if (!SUPPORTED_BROWSERS.includes(browser)) {
         console.error(`Unsupported browser: ${browser}. Supported browsers: ${SUPPORTED_BROWSERS.join(', ')}`);
         process.exit(1);
     }
-
     return browser;
 }
 
-/**
- * Ensures a directory exists, creates it if it doesn't
- * @param {string} dirPath - Path to directory
- * @param {string} description - Description for logging (optional)
- */
-function ensureDirectoryExists(dirPath, description = '') {
-    if (!fs.existsSync(dirPath)) {
-        if (description) {
-            console.log(`Creating ${description} directory...`);
-        }
-        fs.mkdirSync(dirPath, { recursive: true });
-    }
+export function ensureDirectoryExists(dirPath) {
+    fs.mkdirSync(dirPath, { recursive: true });
 }
 
 /**
- * Creates placeholder icons if they don't exist
- * @param {string} iconsDir - Path to icons directory
+ * Verifies that the build output exists and contains the expected entry files.
+ * Exits with a message pointing at "npm run build" when something is missing.
  */
-function createPlaceholderIcons(iconsDir) {
-    // Ensure icons directory exists
-    ensureDirectoryExists(iconsDir);
+export function ensureDistDirectory() {
+    const distDir = path.join(ROOT_DIR, 'dist');
+    const expected = ['popup.html', 'options.html', 'background.js', 'content.js'];
+    const missing = expected.filter(file => !fs.existsSync(path.join(distDir, file)));
 
-    const iconSizes = [16, 48, 128];
-    const placeholderIconData = 'iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAQAAADZc7J/AAAABGdBTUEAALGPC/xhBQAAACBjSFJNAAB6JgAAgIQAAPoAAACA6AAAdTAAAOpgAAA6mAAAF3CculE8AAAAAmJLR0QA/4ePzL8AAAAHdElNRQfkBhAWFhYWFhYWDZCqAAAAjUlEQVRIx7WVwQ3AIAwDbcT+IzN0kR6KHJwqKiIlfmAnCQD8n6w1J8QYY4wxxhhjjDHGGGOMMcYYY4wxxhhjjDHGGGOMMcYYY4wxxhhjjDHGGGOMMcYYY4wxxhhjjDHGGGOMMcYYY4wxxhhjjDHGGGOMMcYYY4wxxhhjjDHGGGOMMcYYY4wx9i4P3wATwWFjTyoAAAAldEVYdGRhdGU6Y3JlYXRlADIwMjMtMDgtMDRUMjA6MjA6MTcrMDA6MDAmqXYPAAAAJXRFWHRkYXRlOm1vZGlmeQAyMDIzLTA4LTA0VDIwOjIwOjE3KzAwOjAwFOrIjgAAAABJRU5ErkJggg==';
-
-    iconSizes.forEach(size => {
-        const iconPath = path.join(iconsDir, `icon${size}.png`);
-        if (!fs.existsSync(iconPath)) {
-            console.log(`Creating placeholder icon ${size}x${size}...`);
-            const placeholderIcon = Buffer.from(placeholderIconData, 'base64');
-            fs.writeFileSync(iconPath, placeholderIcon);
-        }
-    });
-}
-
-/**
- * Checks if dist directory exists and handles accordingly
- * @param {boolean} buildIfMissing - Whether to build if dist is missing
- * @returns {string} - Path to dist directory
- */
-function ensureDistDirectory(buildIfMissing = false) {
-    const distDir = path.join(__dirname, '..', 'dist');
-
-    if (!fs.existsSync(distDir)) {
-        if (buildIfMissing) {
-            console.log('Dist directory not found. Building project...');
-            const { execSync } = require('child_process');
-            execSync('npm run build', { stdio: 'inherit' });
-        } else {
-            console.error('Dist directory not found. Please run "npm run build" first.');
-            process.exit(1);
-        }
+    if (missing.length > 0) {
+        console.error(`Build output incomplete (missing: ${missing.join(', ')}). Run "npm run build" first.`);
+        process.exit(1);
     }
-
     return distDir;
 }
 
 /**
- * Creates manifest.json file for specified browser
- * @param {string} browser - Browser name
- * @param {string} targetDir - Directory to write manifest to
+ * Generates and writes a validated manifest.json for the given browser.
  */
-function createManifest(browser, targetDir) {
-    const { mergeConfigs } = require('./merge-config');
+export function createManifest(browser, targetDir) {
     console.log(`Creating ${browser} manifest...`);
     const manifest = mergeConfigs(browser);
-    fs.writeFileSync(path.join(targetDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+    const errors = validateManifest(manifest, browser);
+    if (errors.length > 0) {
+        throw new Error(`Invalid ${browser} manifest:\n  ${errors.join('\n  ')}`);
+    }
+    fs.writeFileSync(path.join(targetDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 }
-
-module.exports = {
-    SUPPORTED_BROWSERS,
-    validateBrowser,
-    ensureDirectoryExists,
-    createPlaceholderIcons,
-    ensureDistDirectory,
-    createManifest
-};

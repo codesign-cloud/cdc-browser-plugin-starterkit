@@ -1,43 +1,56 @@
 {
-    "name": "preact-tailwind-starterkit",
-    "version": "1.0.0",
-    "description": "A starter kit with Preact and Tailwind CSS for Firefox, Chrome, and Edge",
-    "main": "index.js",
+    "name": "cdc-browser-plugin-starterkit",
+    "version": "2.0.0",
+    "description": "Cross-browser WebExtension starter kit with Preact, Tailwind CSS and a token based design system",
+    "type": "module",
+    "private": true,
     "scripts": {
         "dev": "vite",
-        "build": "tsc && vite build",
+        "build": "tsc && node scripts/build.js",
         "preview": "vite preview",
-        "dev:firefox": "npm run build && node scripts/dev-setup.js firefox",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "icons": "node scripts/generate-icons.js",
         "dev:chrome": "npm run build && node scripts/dev-setup.js chrome",
         "dev:edge": "npm run build && node scripts/dev-setup.js edge",
+        "dev:firefox": "npm run build && node scripts/dev-setup.js firefox",
+        "dev:safari": "npm run build && node scripts/dev-setup.js safari",
         "dev:tor": "npm run build && node scripts/dev-setup.js tor",
-        "release:firefox": "node scripts/release-browser.js firefox",
         "release:chrome": "node scripts/release-browser.js chrome",
         "release:edge": "node scripts/release-browser.js edge",
+        "release:firefox": "node scripts/release-browser.js firefox",
+        "release:safari": "node scripts/release-browser.js safari",
         "release:tor": "node scripts/release-browser.js tor",
-        "release:all": "npm run release:firefox && npm run release:chrome && npm run release:edge && npm run release:tor"
+        "release:all": "node scripts/release-browser.js --all"
     },
     "keywords": [
+        "webextension",
+        "browser-extension",
         "preact",
         "tailwind",
-        "starter",
-        "firefox",
+        "manifest-v3",
         "chrome",
+        "firefox",
         "edge",
+        "safari",
         "typescript"
     ],
-    "author": "StarterKit Developer",
+    "author": "CDC",
     "license": "MIT",
     "dependencies": {
         "preact": "^10.27.0"
     },
     "devDependencies": {
         "@preact/preset-vite": "^2.10.2",
+        "@types/adm-zip": "^0.5.7",
         "@types/node": "^20.19.9",
+        "adm-zip": "^0.5.16",
         "autoprefixer": "^10.4.21",
         "postcss": "^8.5.6",
+        "preact-render-to-string": "^6.6.2",
         "tailwindcss": "^3.4.17",
         "typescript": "^5.9.2",
-        "vite": "^5.4.19"
+        "vite": "^5.4.19",
+        "vitest": "^3.2.4"
     }
 }

@@ -1,33 +1,21 @@
 #!/usr/bin/env node
 
-const path = require('path');
-const {
-    validateBrowser,
-    ensureDistDirectory,
-    createManifest,
-    createPlaceholderIcons
-} = require('./shared-utils');
+import { validateBrowser, ensureDistDirectory, createManifest } from './shared-utils.js';
 
-// Get and validate browser argument
+const LOAD_INSTRUCTIONS = {
+    chrome: 'Open chrome://extensions, enable Developer mode, click "Load unpacked" and select dist/.',
+    edge: 'Open edge://extensions, enable Developer mode, click "Load unpacked" and select dist/.',
+    firefox: 'Open about:debugging#/runtime/this-firefox, click "Load Temporary Add-on..." and select dist/manifest.json.',
+    safari: 'Run: xcrun safari-web-extension-converter dist/ (requires Xcode on macOS), then build the generated app.',
+    tor: 'Open about:debugging#/runtime/this-firefox in Tor Browser, click "Load Temporary Add-on..." and select dist/manifest.json.'
+};
+
 const browser = validateBrowser(process.argv[2]);
 
 console.log(`Setting up development environment for ${browser}...`);
 
-try {
-    // Ensure dist directory exists
-    const distDir = ensureDistDirectory(false);
+const distDir = ensureDistDirectory();
+createManifest(browser, distDir);
 
-    // Generate and write manifest.json for the browser
-    createManifest(browser, distDir);
-
-    // Create placeholder icons if they don't exist
-    const iconsDir = path.join(distDir, 'icons');
-    createPlaceholderIcons(iconsDir);
-
-    console.log(`Development setup complete for ${browser}!`);
-    console.log(`You can now load the extension from the dist/ directory in ${browser}.`);
-
-} catch (error) {
-    console.error(`Error setting up development environment for ${browser}:`, error);
-    process.exit(1);
-}
+console.log(`Development setup complete for ${browser}.`);
+console.log(LOAD_INSTRUCTIONS[browser]);

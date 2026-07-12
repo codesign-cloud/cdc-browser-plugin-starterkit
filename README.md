@@ -1,217 +1,104 @@
-# Preact + Tailwind CSS Starter Kit (TypeScript)
+# CDC Browser Plugin Starter Kit
 
-A lightweight starter kit for building web applications and browser extensions with Preact and Tailwind CSS in TypeScript, optimized for Firefox, Chrome, Edge, and Tor Browser.
+A cross-browser WebExtension (Manifest V3) starter kit built with Preact, Tailwind CSS and TypeScript. One codebase, packaged for Chrome, Edge, Firefox, Safari and Tor Browser.
 
-![Screenshot](assets/screenshot.png)
+| Light | Dark |
+| --- | --- |
+| ![Popup light](assets/popup-light.png) | ![Popup dark](assets/popup-dark.png) |
 
 ## Features
 
-- ⚡️ [Preact](https://preactjs.com/) - Fast 3kB alternative to React with the same modern API
-- 🎨 [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
-- 🚀 [Vite](https://vitejs.dev/) - Lightning fast build tool
-- 🔄 Hot Module Replacement (HMR)
-- 📦 Optimized builds for production
-- 🌐 Cross-browser support (Firefox, Chrome, Edge, Tor Browser)
-- 🔌 Browser extension support with automated packaging
-- 📘 TypeScript support
-- 🔒 Privacy-focused (Tor Browser compatible)
+- Manifest V3 for every target, generated per browser from `config/`
+- Popup, options page, background script and content script, all wired up
+- Unified `browser` API layer that absorbs Chrome/Firefox/Safari differences
+- Token based design system (light/dark automatic) with reusable UI components
+- Typed message contracts between popup, content and background
+- Cross-platform build and release pipeline (Linux, macOS, Windows)
+- Web preview mode: `npm run dev` runs the popup in a normal tab with HMR
+- Vitest test suite covering manifests, icons, settings and UI components
 
-## Getting Started
-
-### Prerequisites
-
-- Node.js (version 14 or higher)
-- npm or yarn
-
-### Installation
-
-1. Clone this repository:
-
-   ```bash
-   git clone <repository-url>
-   ```
-
-2. Navigate to the project directory:
-
-   ```bash
-   cd preact-tailwind-starterkit
-   ```
-
-3. Install dependencies:
-
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-
-### Development
-
-#### Web Application Development
-
-Start the development server:
+## Quick start
 
 ```bash
-npm run dev
-# or
-yarn dev
+pnpm install          # or npm install
+
+npm run dev           # popup in a browser tab with HMR (mocked extension APIs)
+npm test              # run the test suite
+
+npm run dev:chrome    # build + manifest, then load dist/ as unpacked extension
+npm run release:all   # store-ready zips for all browsers in release/
 ```
 
-The application will be available at `http://localhost:5173` (or the next available port).
+Per-browser variants exist for both commands: `dev:chrome`, `dev:edge`, `dev:firefox`, `dev:safari`, `dev:tor` and matching `release:*` scripts. See [README_BROWSER.md](README_BROWSER.md) for loading and store submission steps per browser.
 
-#### Browser Extension Development
-
-For browser extension development, use browser-specific commands:
-
-```bash
-# Firefox
-npm run dev:firefox
-
-# Chrome (also works for Opera, Brave, Vivaldi, etc.)
-npm run dev:chrome
-
-# Edge
-npm run dev:edge
-
-# Tor Browser
-npm run dev:tor
-```
-
-See [README_BROWSER.md](README_BROWSER.md) for detailed browser extension setup instructions.
-
-### Building for Production
-
-#### Web Application Build
-
-Create a production build:
-
-```bash
-npm run build
-# or
-yarn build
-```
-
-Preview the production build:
-
-```bash
-npm run preview
-# or
-yarn preview
-```
-
-#### Browser Extension Build
-
-Create browser extension packages:
-
-```bash
-# Single browser
-npm run release:firefox
-npm run release:chrome
-npm run release:edge
-npm run release:tor
-
-# All browsers at once
-npm run release:all
-```
-
-Extension packages will be created in the `release/` directory.
-
-## Project Structure
+## Project structure
 
 ```text
-├── assets/              # Project assets (screenshots, etc.)
-├── config/              # Browser extension configurations
-│   ├── common.json      # Shared extension settings
-│   ├── firefox.json     # Firefox-specific settings
-│   ├── chrome.json      # Chrome-specific settings
-│   ├── edge.json        # Edge-specific settings
-│   └── tor.json         # Tor Browser-specific settings
-├── scripts/             # Build and development scripts
-│   ├── dev-setup.js     # Development environment setup
-│   ├── merge-config.js  # Configuration merging utility
-│   └── release-browser.js # Browser extension packaging
-├── src/                 # Source code
-│   ├── App.tsx          # Main application component
-│   ├── index.css        # Global CSS styles (Tailwind imports)
-│   └── main.ts          # Application entry point
-├── dist/                # Built application (generated)
-├── release/             # Browser extension packages (generated)
-├── index.html           # HTML template
-├── package.json         # Project dependencies and scripts
-├── postcss.config.js    # PostCSS configuration
-├── tailwind.config.js   # Tailwind CSS configuration
-├── tsconfig.json        # TypeScript configuration
-├── vite.config.js       # Vite configuration
-├── README.md            # This file
-└── README_BROWSER.md    # Browser extension setup guide
+config/                Manifest fragments; common.json + <browser>.json are deep merged
+public/icons/          Extension icons, copied into dist/ (regenerate: npm run icons)
+scripts/
+  build.js             Three-pass build: pages, background.js, content.js
+  merge-config.js      Manifest merge + validation
+  dev-setup.js         Writes dist/manifest.json for a browser
+  release-browser.js   Packages release/<name>.<browser>.zip (cross-platform)
+  generate-icons.js    Dependency-free PNG icon generator
+src/
+  popup/               Toolbar popup (Preact)
+  options/             Options page (Preact)
+  background/          Service worker (Chromium/Safari) or event page (Firefox/Tor)
+  content/             Content script demo (https://example.com/*)
+  shared/
+    browser.ts         Unified extension API + web preview mock
+    settings.ts        Typed settings on top of storage.local
+    messages.ts        Typed runtime message contracts
+  ui/                  Design system: tokens.css + Button, Card, Switch, Badge, TextField
+popup.html options.html
+tests/                 Vitest suite
 ```
 
-## Browser Support
+## How the pieces talk
 
-### Primary Supported Browsers
+```text
+popup --scripting.executeScript--> active tab      (page inspection demo)
+popup/options --settings.ts--> storage.local --onChanged--> background (badge update)
+content script --runtime.sendMessage--> background (page-visited)
+options --runtime.sendMessage(get-status)--> background --sendResponse--> options
+```
 
-This starter kit supports both web applications and browser extensions for:
+Messages are typed in `src/shared/messages.ts`:
 
-- **Firefox** (version 60 and above) - Manifest V2
-- **Chrome** (version 60 and above) - Manifest V3
-- **Edge** (Chromium-based) - Manifest V3
-- **Tor Browser** - Manifest V2 with enhanced security
+```ts
+type Message =
+    | { type: 'get-status' }
+    | { type: 'page-visited'; url: string; wordCount: number }
+```
 
-### Additional Compatible Browsers
+## Cross-browser compatibility nuances
 
-The Chrome extension build also works with:
+The starter absorbs these; keep them in mind when extending it:
 
-- Opera, Brave Browser, Vivaldi, Arc Browser, Kiwi Browser (Android), Yandex Browser
+- **API namespaces**: Firefox/Safari expose promise based `browser`, Chromium exposes `chrome` (also promise based under MV3). `src/shared/browser.ts` picks the right one; no polyfill dependency needed.
+- **Background model**: Chromium and Safari want `background.service_worker`; Firefox and Tor want `background.scripts` (event page). Handled by the per-browser configs, and `background.js` is built as a plain IIFE so it runs in both models.
+- **onMessage replies**: Chromium ignores promises returned from listeners. Use `sendResponse` and `return true` (see `src/background/index.ts`).
+- **Content script host permissions**: under Firefox MV3 they are opt-in; users may need to grant site access before manifest-declared content scripts run. The popup's inspect feature uses `activeTab` + `scripting` instead, which works everywhere on user gesture.
+- **Popup size**: browsers cap popups around 800x600; the width is fixed at 360px on `body.popup`.
+- **Minimum versions**: Chrome/Edge 109, Firefox 115 ESR, Safari 16, Tor Browser 14 (Firefox 128 ESR). Build target matches in `vite.config.ts`.
+- **Firefox listing**: AMO requires a `browser_specific_settings.gecko.id` and, for new submissions, a data collection declaration; both are in `config/firefox.json`.
 
-The Firefox extension build also works with:
+Chromium-family browsers (Opera, Brave, Vivaldi, Arc, Kiwi on Android) install the Chrome package as-is.
 
-- Firefox Developer Edition, Firefox Nightly, Firefox ESR
+## Design system
 
-### Browser Extension Features
+Design tokens live in `src/ui/tokens.css` as CSS custom properties (colors, radii, typography, shadows) with automatic light/dark via `prefers-color-scheme`. Tailwind maps them to semantic utilities in `tailwind.config.js`, so components say `bg-surface text-muted` and never hardcode colors. See [DESIGN.md](DESIGN.md) for the token reference and component APIs.
 
-- Automated manifest generation for each browser
-- Browser-specific security policies
-- Cross-browser compatibility testing
-- Privacy-focused configurations (Tor Browser)
+## Testing
 
-The build configuration targets ES2015+ syntax for modern browsers while maintaining compatibility with the specified minimum versions.
+```bash
+npm test              # single run
+npm run test:watch    # watch mode
+```
 
-## Customization
-
-### Tailwind CSS
-
-To customize Tailwind CSS, modify the `tailwind.config.js` file. You can extend the theme, add plugins, or configure other options according to your project needs.
-
-### Preact
-
-Preact is configured through the Vite plugin in `vite.config.js`. You can modify the configuration there if needed.
-
-### TypeScript
-
-TypeScript is configured through the `tsconfig.json` file. The configuration is set up to work with Preact and Vite, with JSX transforms enabled.
-
-## Deployment
-
-### Web Application Deployment
-
-The production build outputs to the `dist/` directory. You can deploy this folder to any static hosting service:
-
-- [Vercel](https://vercel.com/)
-- [Netlify](https://www.netlify.com/)
-- [GitHub Pages](https://pages.github.com/)
-- Any traditional web server
-
-### Browser Extension Distribution
-
-Browser extension packages are created in the `release/` directory and can be submitted to:
-
-- **Firefox**: [Mozilla Add-ons](https://addons.mozilla.org/developers/)
-- **Chrome**: [Chrome Web Store](https://chrome.google.com/webstore/devconsole/)
-- **Edge**: [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/)
-- **Opera**: [Opera Add-ons](https://addons.opera.com/developer/)
-- **Tor Browser**: Manual distribution for privacy-focused users
-
-For detailed browser extension setup and testing instructions, see [README_BROWSER.md](README_BROWSER.md).
+Covers manifest generation and validation for all five browsers, the PNG icon generator, the settings layer (against a fake storage implementation) and the rendered output of every UI component.
 
 ## License
 
